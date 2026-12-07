@@ -22,15 +22,14 @@ const auditService = require('./modules/audit/audit.service');
 const apiKeysService = require('./modules/api-keys/api-keys.service');
 const simulationService = require('./modules/simulation/simulation.service');
 const healthService = require('./modules/system/health.service');
+const { buildSecurityHeaders } = require('./utils/securityHeaders');
 
 const PORT = process.env.PORT || 4000;
 
-function sendJson(res, statusCode, data) {
+function sendJson(res, statusCode, data, reqOrigin = null) {
   res.writeHead(statusCode, {
     'Content-Type': 'application/json',
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Methods': 'GET, POST, PATCH, DELETE, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type, Authorization'
+    ...buildSecurityHeaders(reqOrigin)
   });
   res.end(JSON.stringify(data));
 }

@@ -91,15 +91,35 @@ export const AuditExplorer: React.FC = () => {
   const [selectedAction, setSelectedAction] = useState<string>('ALL');
   const [activeModalLog, setActiveModalLog] = useState<AuditLog | null>(null);
 
+  const formatCsvCell = (value: unknown): string => {
+    if (value === null || value === undefined) return '""';
+    let text = String(value);
+    if (/^[\t\r ]*[=+\-@\t\r]/.test(text)) {
+      text = `'${text}`;
+    }
+    return `"${text.replace(/"/g, '""')}"`;
+  };
+
   const handleExportCsv = () => {
     const header = 'Timestamp,Actor,Email,Role,Action,Resource,IPAddress,Location,SHA256\n';
     const rows = logs
-      .map(
-        l =>
-          `"${l.time}","${l.user}","${l.email}","${l.role}","${l.action}","${l.resource}","${l.ip}","${l.location}","${l.hash}"`
+      .map(l =>
+        [
+          l.time,
+          l.user,
+          l.email,
+          l.role,
+          l.action,
+          l.resource,
+          l.ip,
+          l.location,
+          l.hash
+        ]
+          .map(formatCsvCell)
+          .join(',')
       )
       .join('\n');
-    const blob = new Blob([header + rows], { type: 'text/csv' });
+    const blob = new Blob([header + rows], { type: 'text/csv;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;

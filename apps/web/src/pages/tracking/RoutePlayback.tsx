@@ -162,12 +162,30 @@ export const RoutePlayback: React.FC = () => {
 
   const currentPoint = points[currentIndex] || points[0];
 
+  const formatCsvCell = (value: unknown): string => {
+    if (value === null || value === undefined) return '';
+    if (typeof value === 'number') {
+      return Number.isFinite(value) ? String(value) : '';
+    }
+    let text = String(value);
+    if (/^[\t\r ]*[=+\-@\t\r]/.test(text)) {
+      text = `'${text}`;
+    }
+    return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+  };
+
   // Export CSV
   const handleExportCsv = () => {
     if (points.length === 0) return;
     const headers = 'sequence,timestamp,latitude,longitude,speedKph,headingDegrees\n';
-    const rows = points.map((p, idx) => `${idx + 1},${p.timestamp},${p.latitude},${p.longitude},${p.speedKph},${p.headingDegrees}`).join('\n');
-    const blob = new Blob([headers + rows], { type: 'text/csv' });
+    const rows = points
+      .map((p, idx) =>
+        [idx + 1, p.timestamp, p.latitude, p.longitude, p.speedKph, p.headingDegrees]
+          .map(formatCsvCell)
+          .join(',')
+      )
+      .join('\n');
+    const blob = new Blob([headers + rows], { type: 'text/csv;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;

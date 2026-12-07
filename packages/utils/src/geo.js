@@ -13,10 +13,29 @@ function calculateBearing(lat1, lon1, lat2, lon2) {
   const x = Math.cos(phi1) * Math.sin(phi2) - Math.sin(phi1) * Math.cos(phi2) * Math.cos(deltaLambda);
   return (toDegrees(Math.atan2(y, x)) + 360.0) % 360.0;
 }
-function pointInCircle(point, center, radiusMeters) { return haversineDistanceMeters(point[0], point[1], center[0], center[1]) <= radiusMeters; }
+function pointInCircle(point, center, radiusMeters) {
+  if (!Array.isArray(point) || !Array.isArray(center) || point.length < 2 || center.length < 2) return false;
+  return haversineDistanceMeters(point[0], point[1], center[0], center[1]) <= radiusMeters;
+}
+function pointInPolygon(point, polygon) {
+  if (!Array.isArray(point) || point.length < 2 || !Array.isArray(polygon) || polygon.length < 3) return false;
+  const [x, y] = point;
+  if (!Number.isFinite(x) || !Number.isFinite(y)) return false;
+  let inside = false;
+  for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+    const vi = polygon[i];
+    const vj = polygon[j];
+    if (!Array.isArray(vi) || !Array.isArray(vj)) continue;
+    const [xi, yi] = vi;
+    const [xj, yj] = vj;
+    const intersect = yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi;
+    if (intersect) inside = !inside;
+  }
+  return inside;
+}
 function calculateSpeedKph(distanceMeters, timeDeltaSeconds) { return timeDeltaSeconds > 0 ? (distanceMeters / timeDeltaSeconds) * 3.6 : 0; }
 function isGpsJitter(lat1, lon1, lat2, lon2, timeDeltaSeconds, maxSpeed = 300) {
   if (timeDeltaSeconds <= 0) return true;
   return calculateSpeedKph(haversineDistanceMeters(lat1, lon1, lat2, lon2), timeDeltaSeconds) > maxSpeed;
 }
-module.exports = { toRadians, toDegrees, haversineDistanceKm, haversineDistanceMeters, calculateBearing, pointInCircle, calculateSpeedKph, isGpsJitter };
+module.exports = { toRadians, toDegrees, haversineDistanceKm, haversineDistanceMeters, calculateBearing, pointInCircle, pointInPolygon, calculateSpeedKph, isGpsJitter };

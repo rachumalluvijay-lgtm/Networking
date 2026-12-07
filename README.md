@@ -351,3 +351,13 @@ node scripts/testing/run-all-tests.js
 node scripts/testing/verify-all-e2e.js
 ```
 
+
+---
+
+## Security & Unit Testing
+
+Run Node.js unit checks for authentication, jitter filtering, and alert hysteresis:
+
+```bash
+node --test tests/unit/*.test.js
+```

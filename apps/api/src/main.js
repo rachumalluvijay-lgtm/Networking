@@ -22,6 +22,7 @@ const auditService = require('./modules/audit/audit.service');
 const apiKeysService = require('./modules/api-keys/api-keys.service');
 const simulationService = require('./modules/simulation/simulation.service');
 const healthService = require('./modules/system/health.service');
+const { parseJsonBody: parseBody } = require('./utils/httpHelpers');
 
 const PORT = process.env.PORT || 4000;
 
@@ -35,16 +36,7 @@ function sendJson(res, statusCode, data) {
   res.end(JSON.stringify(data));
 }
 
-function parseBody(req) {
-  return new Promise((resolve) => {
-    let body = '';
-    req.on('data', chunk => { body += chunk.toString(); });
-    req.on('end', () => {
-      try { resolve(body ? JSON.parse(body) : {}); }
-      catch { resolve({}); }
-    });
-  });
-}
+
 
 const server = http.createServer(async (req, res) => {
   if (req.method === 'OPTIONS') {
@@ -158,7 +150,9 @@ const server = http.createServer(async (req, res) => {
     // 404
     sendJson(res, 404, { message: 'Route not found' });
   } catch (err) {
-    sendJson(res, 500, { message: err.message || 'Internal Server Error' });
+    const statusCode = err.statusCode || 500;
+    const msg = statusCode >= 500 && process.env.NODE_ENV === 'production' ? 'Internal Server Error' : (err.message || 'Internal Server Error');
+    sendJson(res, statusCode, { message: msg });
   }
 });
 
